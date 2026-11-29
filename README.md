@@ -1,8 +1,8 @@
 # Boost make.fun's Newest Posts on X
 
-[![make.fun](https://img.shields.io/badge/make.fun-boost--x--daily-blue)](https://make.fun/bounty/boost-x-daily-20261129-0000)
-[![X](https://img.shields.io/badge/X-4%20quote%20posts-1DA1F2)](https://x.com/RoyMaster838082)
-[![license](https://img.shields.io/badge/license-MIT-green)](./LICENSE)
+[![make.fun · boost-x-daily-20261129-0000](https://make.fun/badge/boost-x-daily-20261129-0000.svg)](https://make.fun/bounty/boost-x-daily-20261129-0000?utm_source=github&utm_medium=readme&utm_campaign=boost-x-daily-20261129-0000)
+[![rank](https://make.fun/badge/boost-x-daily-20261129-0000/roymaster46/boost-x-daily-20261129-0000/rank.svg)](https://make.fun/bounty/boost-x-daily-20261129-0000/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=boost-x-daily-20261129-0000)
+[![reward](https://make.fun/badge/boost-x-daily-20261129-0000/roymaster46/boost-x-daily-20261129-0000/reward.svg)](https://make.fun/bounty/boost-x-daily-20261129-0000?utm_source=github&utm_medium=readme&utm_campaign=boost-x-daily-20261129-0000)
 
 Entry for the make.fun bounty
 [Boost make.fun's newest posts on X](https://make.fun/bounty/boost-x-daily-20261129-0000)
