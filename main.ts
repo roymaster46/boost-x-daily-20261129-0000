@@ -1,93 +1,104 @@
-// Boost make.fun's newest posts on X — entry summary program.
+// Entry program for boost-x-daily-20261129-0000.
 //
-// Reads POSTS.json from the repo root, validates it, prints a human-readable
-// summary, and writes the same summary as JSON into the output directory.
-// Standard library only. No network access. Default outDir is /output.
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+// What it does, in order:
+//   1. Loads POSTS.json from the same folder as this script and checks it.
+//   2. Copies the file byte for byte to /output/POSTS.json — the gate
+//      reads the list from there, so the copy has to be exact.
+//   3. Writes a short deterministic report to /output/summary.json.
+// Nothing here touches the network, the clock, or any randomness, so two
+// runs on the same input produce the same bytes.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = dirname(fileURLToPath(import.meta.url));
-const OUT_DIR = process.env.OUT_DIR ?? "/output";
-const STATUS_URL_RE = /^https:\/\/(x\.com|twitter\.com)\/[^/]+\/status\/\d+$/;
-const PLAY_CODE_RE = /^makefun-[a-z]+(-[a-z]+)+$/;
+const HERE = dirname(fileURLToPath(import.meta.url));
+const OUT = process.env.OUT_DIR ?? "/output";
+const POST_URL = /^https:\/\/(x\.com|twitter\.com)\/[^/]+\/status\/\d+$/;
+const CODE = /^makefun-[a-z]+(-[a-z]+)+$/;
 
-function fail(message: string): never {
-  console.error(`error: ${message}`);
+function die(msg: string): never {
+  console.error("error: " + msg);
   process.exit(1);
 }
 
 function main(): void {
-  const postsPath = join(ROOT, "POSTS.json");
-  let raw: string | null = null;
+  const source = join(HERE, "POSTS.json");
+  let bytes: Buffer | null = null;
   try {
-    raw = readFileSync(postsPath, "utf8");
+    bytes = readFileSync(source);
   } catch {
-    fail(`cannot read ${postsPath} (is POSTS.json present at the repo root?)`);
+    die("cannot read " + source + " — is POSTS.json at the repo root?");
   }
-  if (raw === null) fail("could not read POSTS.json");
+  if (bytes === null) die("could not read POSTS.json");
 
-  let data: unknown;
+  let parsed: unknown;
   try {
-    data = JSON.parse(raw);
-  } catch (err) {
-    fail(`POSTS.json is not valid JSON: ${(err as Error).message}`);
+    parsed = JSON.parse(bytes.toString("utf8"));
+  } catch (e) {
+    die("POSTS.json is not valid JSON: " + (e as Error).message);
   }
 
-  const record = data as Record<string, unknown>;
-  const account = typeof record.account === "string" ? record.account : "";
-  const playCode = typeof record.play_code === "string" ? record.play_code : "";
-  const posts = Array.isArray(record.posts) ? record.posts : [];
-  const quotes = Array.isArray(record.quotes) ? record.quotes : [];
+  const doc = parsed as { [key: string]: unknown };
+  const account = typeof doc.account === "string" ? doc.account : "";
+  const code = typeof doc.play_code === "string" ? doc.play_code : "";
+  const posts = Array.isArray(doc.posts) ? doc.posts : [];
+  const quoted = Array.isArray(doc.quotes) ? doc.quotes : [];
 
-  if (!account) fail("POSTS.json is missing a non-empty 'account' string");
-  if (!playCode) fail("POSTS.json is missing a non-empty 'play_code' string");
-  if (!PLAY_CODE_RE.test(playCode)) {
-    fail(`'play_code' does not look like a make.fun play code: ${playCode}`);
+  if (account.length === 0) die("POSTS.json needs a non-empty 'account'");
+  if (code.length === 0) die("POSTS.json needs a non-empty 'play_code'");
+  if (!CODE.test(code)) die("play_code does not look like a play code: " + code);
+  if (posts.length < 1 || posts.length > 4) {
+    die("POSTS.json must name 1 to 4 posts, found " + posts.length);
   }
-  if (quotes.length > 0 && quotes.length !== posts.length) {
-    fail(
-      `POSTS.json 'quotes' has ${quotes.length} entries but 'posts' has ${posts.length}; they must match one-to-one`,
+  if (quoted.length !== 0 && quoted.length !== posts.length) {
+    die(
+      "POSTS.json names " + posts.length + " posts but " + quoted.length +
+      " quoted posts; the two lists must line up",
     );
   }
-  if (posts.length < 1 || posts.length > 4) {
-    fail(`POSTS.json must list 1-4 post URLs, found ${posts.length}`);
-  }
-  for (const [i, url] of posts.entries()) {
-    if (typeof url !== "string" || !STATUS_URL_RE.test(url)) {
-      fail(`posts[${i}] is not a valid x.com status URL: ${String(url)}`);
+  posts.forEach((u, i) => {
+    if (typeof u !== "string" || !POST_URL.test(u)) {
+      die("posts[" + i + "] is not an x.com status URL: " + String(u));
     }
-  }
+  });
+  // The quoted posts are pool posts too, so they get the same check.
+  quoted.forEach((q, i) => {
+    if (typeof q !== "string" || !POST_URL.test(q)) {
+      die("quotes[" + i + "] is not an x.com status URL: " + String(q));
+    }
+  });
 
-  const entries = posts.map((url, i) => ({
+  const rows = posts.map((u, i) => ({
     index: i + 1,
-    url: url as string,
-    quotes: typeof quotes[i] === "string" ? (quotes[i] as string) : null,
+    url: u as string,
+    quotes: typeof quoted[i] === "string" ? (quoted[i] as string) : null,
   }));
 
-  const summary = {
+  const report = {
     account,
-    play_code: playCode,
+    play_code: code,
     competition: "boost-x-daily-20261129-0000",
-    count: entries.length,
-    posts: entries,
+    count: rows.length,
+    posts: rows,
   };
 
-  // Human-readable summary.
   console.log("Boost make.fun's newest posts on X — entry summary");
-  console.log(`Account  : @${account}`);
-  console.log(`Play code: ${playCode}`);
-  console.log(`Posts    : ${entries.length}`);
-  for (const e of entries) {
-    console.log(`  ${e.index}. ${e.url}`);
-    console.log(`     quotes: ${e.quotes ?? "(not recorded)"}`);
+  console.log("Account  : @" + account);
+  console.log("Play code: " + code);
+  console.log("Posts    : " + rows.length);
+  for (const r of rows) {
+    console.log("  " + r.index + ". " + r.url);
+    console.log("     quotes: " + (r.quotes ?? "(not recorded)"));
   }
 
-  // Write the same summary as JSON. Never remove the outDir itself.
-  mkdirSync(OUT_DIR, { recursive: true });
-  const outPath = join(OUT_DIR, "summary.json");
-  writeFileSync(outPath, JSON.stringify(summary, null, 2) + "\n", "utf8");
-  console.log(`Wrote ${outPath}`);
+  // Create the output directory (never remove it) and write both files.
+  mkdirSync(OUT, { recursive: true });
+  // Byte-exact copy of POSTS.json — the gate reads it from here.
+  writeFileSync(join(OUT, "POSTS.json"), bytes);
+  const summaryPath = join(OUT, "summary.json");
+  writeFileSync(summaryPath, JSON.stringify(report, null, 2) + "\n", "utf8");
+  console.log("Wrote " + join(OUT, "POSTS.json"));
+  console.log("Wrote " + summaryPath);
 }
 
 main();
