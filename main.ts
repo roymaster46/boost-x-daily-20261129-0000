@@ -71,7 +71,6 @@ function main(): void {
     competition: "boost-x-daily-20261129-0000",
     count: entries.length,
     posts: entries,
-    generated_at: new Date().toISOString(),
   };
 
   // Human-readable summary.
